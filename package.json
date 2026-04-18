@@ -1,0 +1,39 @@
+{
+  "name": "clipboard-manager",
+  "productName": "Clipboard Manager",
+  "version": "1.0.0",
+  "description": "macOS clipboard manager with AI-powered semantic search",
+  "main": "dist/main/main.js",
+  "private": true,
+  "scripts": {
+    "build:renderer": "vite build --config vite.renderer.config.mjs",
+    "build:main": "vite build --config vite.main.config.mjs",
+    "build:preload": "vite build --config vite.preload.config.mjs",
+    "build": "npm run build:renderer && npm run build:main && npm run build:preload",
+    "start": "npm run build && electron .",
+    "dev": "npm run build && electron .",
+    "package": "electron-packager . \"Clipboard Manager\" --platform=darwin --arch=arm64 --out=out --overwrite"
+  },
+  "keywords": [
+    "electron",
+    "clipboard",
+    "macos",
+    "productivity",
+    "ai",
+    "semantic-search"
+  ],
+  "author": "Avital Mintz",
+  "license": "MIT",
+  "devDependencies": {
+    "@electron/packager": "^19.1.0",
+    "@vitejs/plugin-react": "^4.7.0",
+    "electron": "41.2.1",
+    "vite": "^5.4.21"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.90.0",
+    "better-sqlite3": "^12.9.0",
+    "react": "^19.2.5",
+    "react-dom": "^19.2.5"
+  }
+}
