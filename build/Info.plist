@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>NSAppleEventsUsageDescription</key>
+    <string>Clipboard Manager needs to access your browser to record which website each clipboard entry was copied from.</string>
+    <key>NSAccessibilityUsageDescription</key>
+    <string>Clipboard Manager needs accessibility access to detect which app and window you copied from.</string>
+    <key>NSScreenCaptureUsageDescription</key>
+    <string>Clipboard Manager needs screen recording permission to detect which browser tab or window is active when you copy text.</string>
+    <key>LSUIElement</key>
+    <true/>
+</dict>
+</plist>
