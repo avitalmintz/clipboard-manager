@@ -45,6 +45,40 @@ function SearchBar({ value, onChange, aiMode, onToggleAiMode, apiKeyAvailable })
   );
 }
 
+function formatSourceUrl(url) {
+  if (!url) return null;
+  try {
+    const u = new URL(url);
+    return u.hostname.replace(/^www\./, '');
+  } catch {
+    return url;
+  }
+}
+
+function SourceBadge({ entry }) {
+  const { source_app, source_url } = entry;
+  if (!source_app && !source_url) return null;
+  const label = source_url ? formatSourceUrl(source_url) : source_app;
+  return (
+    <span className="entry-source" title={source_url || entry.source_window || source_app}>
+      {source_url ? (
+        <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+          <circle cx="12" cy="12" r="10" />
+          <path d="M2 12h20M12 2a15.3 15.3 0 010 20M12 2a15.3 15.3 0 000 20" />
+        </svg>
+      ) : (
+        <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+          <rect x="3" y="3" width="7" height="7" rx="1" />
+          <rect x="14" y="3" width="7" height="7" rx="1" />
+          <rect x="3" y="14" width="7" height="7" rx="1" />
+          <rect x="14" y="14" width="7" height="7" rx="1" />
+        </svg>
+      )}
+      {label}
+    </span>
+  );
+}
+
 function ClipboardEntry({ entry, onCopy, onPin, onDelete, onImageClick }) {
   const [hovering, setHovering] = useState(false);
 
@@ -94,6 +128,7 @@ function ClipboardEntry({ entry, onCopy, onPin, onDelete, onImageClick }) {
             }}
           />
         )}
+        <SourceBadge entry={entry} />
       </div>
 
       <span className="entry-time">{relativeTime(entry.created_at)}</span>

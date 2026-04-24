@@ -221,6 +221,24 @@ body {
   border: 1px solid var(--border);
 }
 
+.entry-source {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 10px;
+  color: var(--text-muted);
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.entry-source svg {
+  flex-shrink: 0;
+  opacity: 0.7;
+}
+
 .entry-time {
   flex-shrink: 0;
   font-size: 11px;

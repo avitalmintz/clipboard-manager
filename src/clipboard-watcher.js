@@ -1,5 +1,6 @@
-import { clipboard, nativeImage } from 'electron';
+import { clipboard } from 'electron';
 import crypto from 'node:crypto';
+import activeWin from 'active-win';
 import { insertEntry } from './db.js';
 
 let interval = null;
@@ -12,10 +13,23 @@ function hashContent(content) {
   return crypto.createHash('sha256').update(content).digest('hex');
 }
 
-function checkClipboard() {
+async function getSource() {
+  try {
+    const win = await activeWin();
+    if (!win) return {};
+    return {
+      sourceApp: win.owner?.name || null,
+      sourceWindow: win.title || null,
+      sourceUrl: win.url || null,
+    };
+  } catch {
+    return {};
+  }
+}
+
+async function checkClipboard() {
   if (skipNextChange) {
     skipNextChange = false;
-    // Update hashes to current clipboard state so we don't re-detect
     const text = clipboard.readText();
     if (text) lastTextHash = hashContent(text);
     const img = clipboard.readImage();
@@ -30,7 +44,14 @@ function checkClipboard() {
     if (textHash !== lastTextHash) {
       lastTextHash = textHash;
       const preview = text.slice(0, 200);
-      const entry = insertEntry({ type: 'text', content: text, preview, hash: textHash });
+      const source = await getSource();
+      const entry = insertEntry({
+        type: 'text',
+        content: text,
+        preview,
+        hash: textHash,
+        ...source,
+      });
       if (entry && mainWindow && !mainWindow.isDestroyed()) {
         mainWindow.webContents.send('clipboard:new-entry', entry);
       }
@@ -44,7 +65,14 @@ function checkClipboard() {
     const imageHash = hashContent(dataUrl);
     if (imageHash !== lastImageHash) {
       lastImageHash = imageHash;
-      const entry = insertEntry({ type: 'image', content: dataUrl, preview: null, hash: imageHash });
+      const source = await getSource();
+      const entry = insertEntry({
+        type: 'image',
+        content: dataUrl,
+        preview: null,
+        hash: imageHash,
+        ...source,
+      });
       if (entry && mainWindow && !mainWindow.isDestroyed()) {
         mainWindow.webContents.send('clipboard:new-entry', entry);
       }
@@ -61,7 +89,9 @@ export function startWatcher(window) {
   const img = clipboard.readImage();
   if (!img.isEmpty()) lastImageHash = hashContent(img.toDataURL());
 
-  interval = setInterval(checkClipboard, 500);
+  interval = setInterval(() => {
+    checkClipboard().catch((err) => console.error('Clipboard check failed:', err));
+  }, 500);
 }
 
 export function stopWatcher() {

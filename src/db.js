@@ -4,6 +4,20 @@ import path from 'node:path';
 
 let db = null;
 
+function migrate() {
+  // Check which columns exist, add missing ones
+  const cols = db.prepare("PRAGMA table_info(entries)").all().map(c => c.name);
+  if (!cols.includes('source_app')) {
+    db.exec("ALTER TABLE entries ADD COLUMN source_app TEXT");
+  }
+  if (!cols.includes('source_window')) {
+    db.exec("ALTER TABLE entries ADD COLUMN source_window TEXT");
+  }
+  if (!cols.includes('source_url')) {
+    db.exec("ALTER TABLE entries ADD COLUMN source_url TEXT");
+  }
+}
+
 export function initDB() {
   const dbPath = path.join(app.getPath('userData'), 'clipboard-history.db');
   db = new Database(dbPath);
@@ -11,18 +25,24 @@ export function initDB() {
 
   db.exec(`
     CREATE TABLE IF NOT EXISTS entries (
-      id         INTEGER PRIMARY KEY AUTOINCREMENT,
-      type       TEXT NOT NULL CHECK(type IN ('text', 'image')),
-      content    TEXT NOT NULL,
-      preview    TEXT,
-      hash       TEXT NOT NULL UNIQUE,
-      pinned     INTEGER NOT NULL DEFAULT 0,
-      created_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+      id            INTEGER PRIMARY KEY AUTOINCREMENT,
+      type          TEXT NOT NULL CHECK(type IN ('text', 'image')),
+      content       TEXT NOT NULL,
+      preview       TEXT,
+      hash          TEXT NOT NULL UNIQUE,
+      pinned        INTEGER NOT NULL DEFAULT 0,
+      source_app    TEXT,
+      source_window TEXT,
+      source_url    TEXT,
+      created_at    TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
     );
 
     CREATE INDEX IF NOT EXISTS idx_entries_created_at ON entries(created_at DESC);
     CREATE INDEX IF NOT EXISTS idx_entries_pinned ON entries(pinned) WHERE pinned = 1;
   `);
+
+  // Migrate existing databases to add new columns
+  migrate();
 
   // FTS5 for full-text search on text entries
   try {
@@ -62,25 +82,27 @@ export function getDB() {
   return db;
 }
 
-export function insertEntry({ type, content, preview, hash }) {
+export function insertEntry({ type, content, preview, hash, sourceApp, sourceWindow, sourceUrl }) {
   const stmt = db.prepare(`
-    INSERT INTO entries (type, content, preview, hash)
-    VALUES (?, ?, ?, ?)
+    INSERT INTO entries (type, content, preview, hash, source_app, source_window, source_url)
+    VALUES (?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT(hash) DO UPDATE SET
-      created_at = datetime('now', 'localtime')
+      created_at = datetime('now', 'localtime'),
+      source_app = COALESCE(excluded.source_app, entries.source_app),
+      source_window = COALESCE(excluded.source_window, entries.source_window),
+      source_url = COALESCE(excluded.source_url, entries.source_url)
   `);
-  const result = stmt.run(type, content, preview, hash);
+  stmt.run(type, content, preview, hash, sourceApp || null, sourceWindow || null, sourceUrl || null);
 
-  // Return the entry (either newly inserted or updated)
   return db.prepare(`
-    SELECT id, type, preview, hash, pinned, created_at
+    SELECT id, type, preview, hash, pinned, source_app, source_window, source_url, created_at
     FROM entries WHERE hash = ?
   `).get(hash);
 }
 
 export function getEntries({ limit = 50, offset = 0 } = {}) {
   return db.prepare(`
-    SELECT id, type, preview, pinned, created_at
+    SELECT id, type, preview, pinned, source_app, source_window, source_url, created_at
     FROM entries
     WHERE pinned = 0
     ORDER BY created_at DESC
@@ -90,7 +112,7 @@ export function getEntries({ limit = 50, offset = 0 } = {}) {
 
 export function getPinnedEntries() {
   return db.prepare(`
-    SELECT id, type, preview, pinned, created_at
+    SELECT id, type, preview, pinned, source_app, source_window, source_url, created_at
     FROM entries
     WHERE pinned = 1
     ORDER BY created_at DESC
@@ -99,7 +121,7 @@ export function getPinnedEntries() {
 
 export function searchEntries(query) {
   return db.prepare(`
-    SELECT e.id, e.type, e.preview, e.pinned, e.created_at,
+    SELECT e.id, e.type, e.preview, e.pinned, e.source_app, e.source_window, e.source_url, e.created_at,
            snippet(entries_fts, 0, '<mark>', '</mark>', '...', 48) AS snippet
     FROM entries_fts
     JOIN entries e ON e.id = entries_fts.rowid
@@ -115,7 +137,7 @@ export function getEntry(id) {
 
 export function togglePin(id) {
   db.prepare('UPDATE entries SET pinned = CASE WHEN pinned = 0 THEN 1 ELSE 0 END WHERE id = ?').run(id);
-  return db.prepare('SELECT id, type, preview, pinned, created_at FROM entries WHERE id = ?').get(id);
+  return db.prepare('SELECT id, type, preview, pinned, source_app, source_window, source_url, created_at FROM entries WHERE id = ?').get(id);
 }
 
 export function deleteEntry(id) {
@@ -132,7 +154,7 @@ export function pruneOldEntries(days = 30) {
 
 export function getRecentPreviews(limit = 200) {
   return db.prepare(`
-    SELECT id, type, preview, created_at
+    SELECT id, type, preview, source_app, source_window, source_url, created_at
     FROM entries
     ORDER BY created_at DESC
     LIMIT ?
@@ -143,7 +165,7 @@ export function getEntriesByIds(ids) {
   if (!ids.length) return [];
   const placeholders = ids.map(() => '?').join(',');
   const rows = db.prepare(`
-    SELECT id, type, preview, pinned, created_at
+    SELECT id, type, preview, pinned, source_app, source_window, source_url, created_at
     FROM entries
     WHERE id IN (${placeholders})
   `).all(...ids);

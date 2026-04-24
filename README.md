@@ -5,8 +5,9 @@ A macOS clipboard manager with AI-powered semantic search. Captures everything y
 ## Features
 
 - **Live clipboard history** — captures text and images, deduplicates identical copies, auto-prunes entries older than 30 days
+- **Source tracking** — records the app or website each entry was copied from (e.g. "Safari", "github.com", "Slack")
 - **Keyword search** — instant full-text search across your clipboard history (SQLite FTS5)
-- **AI semantic search** — natural language queries powered by Claude Haiku
+- **AI semantic search** — natural language queries powered by Claude Haiku, with source-aware matching ("that url from Reddit", "the code I copied from VS Code")
 - **Pin favorites** — keep important entries at the top, exempt from auto-pruning
 - **Global shortcut** — `Cmd+Shift+V` toggles the window from anywhere
 - **Tray app** — lives in your menu bar, runs in the background
@@ -18,6 +19,7 @@ A macOS clipboard manager with AI-powered semantic search. Captures everything y
 - React 19 for the UI
 - `better-sqlite3` + FTS5 for storage and search
 - `@anthropic-ai/sdk` for semantic search
+- `active-win` for source app/URL detection
 - Vite for building
 
 ## Setup

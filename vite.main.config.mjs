@@ -20,6 +20,7 @@ export default defineConfig({
         'fs',
         'node:fs',
         '@anthropic-ai/sdk',
+        'active-win',
       ],
     },
     minify: false,
