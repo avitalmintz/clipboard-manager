@@ -370,6 +370,21 @@ body {
   color: var(--danger) !important;
 }
 
+/* Load More */
+.load-more-indicator {
+  display: flex;
+  justify-content: center;
+  padding: 16px 0;
+}
+
+.end-of-list {
+  text-align: center;
+  padding: 16px 0 24px;
+  font-size: 11px;
+  color: var(--text-muted);
+  font-style: italic;
+}
+
 /* Status Bar */
 .status-bar {
   flex-shrink: 0;

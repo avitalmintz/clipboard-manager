@@ -84,7 +84,7 @@ function toggleWindow() {
 app.whenReady().then(() => {
   try {
     initDB();
-    pruneOldEntries();
+    pruneOldEntries(365);
   } catch (err) {
     console.error('DB init failed:', err);
   }

@@ -208,6 +208,8 @@ function ApiKeyModal({ show, onClose, onSave }) {
   );
 }
 
+const PAGE_SIZE = 100;
+
 export default function App() {
   const [entries, setEntries] = useState([]);
   const [pinnedEntries, setPinnedEntries] = useState([]);
@@ -219,19 +221,42 @@ export default function App() {
   const [aiError, setAiError] = useState(null);
   const [apiKeyAvailable, setApiKeyAvailable] = useState(false);
   const [showApiKeyModal, setShowApiKeyModal] = useState(false);
+  const [hasMore, setHasMore] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
   const searchTimeout = useRef(null);
   const searchIdRef = useRef(0);
+  const containerRef = useRef(null);
 
   const loadEntries = useCallback(async () => {
     const [items, pinned, count] = await Promise.all([
-      window.clipboardAPI.getEntries(),
+      window.clipboardAPI.getEntries({ limit: PAGE_SIZE, offset: 0 }),
       window.clipboardAPI.getPinnedEntries(),
       window.clipboardAPI.getEntryCount(),
     ]);
     setEntries(items);
     setPinnedEntries(pinned);
     setTotalCount(count);
+    setHasMore(items.length === PAGE_SIZE);
   }, []);
+
+  const loadMoreEntries = useCallback(async () => {
+    if (loadingMore || !hasMore || searchQuery) return;
+    setLoadingMore(true);
+    try {
+      const more = await window.clipboardAPI.getEntries({
+        limit: PAGE_SIZE,
+        offset: entries.length,
+      });
+      if (more.length > 0) {
+        setEntries((prev) => [...prev, ...more]);
+      }
+      if (more.length < PAGE_SIZE) {
+        setHasMore(false);
+      }
+    } finally {
+      setLoadingMore(false);
+    }
+  }, [entries.length, hasMore, loadingMore, searchQuery]);
 
   const doSearch = useCallback(async (query) => {
     if (!query.trim()) {
@@ -379,7 +404,16 @@ export default function App() {
         apiKeyAvailable={apiKeyAvailable}
       />
 
-      <div className="entries-container">
+      <div
+        className="entries-container"
+        ref={containerRef}
+        onScroll={(e) => {
+          const el = e.currentTarget;
+          if (el.scrollHeight - el.scrollTop - el.clientHeight < 200) {
+            loadMoreEntries();
+          }
+        }}
+      >
         {aiLoading ? (
           <div className="ai-loading">
             <div className="loading-dots"><span /><span /><span /></div>
@@ -423,16 +457,26 @@ export default function App() {
                     : 'Copy something to get started'}
                 </div>
               ) : (
-                entries.map((entry) => (
-                  <ClipboardEntry
-                    key={entry.id}
-                    entry={entry}
-                    onCopy={handleCopy}
-                    onPin={handlePin}
-                    onDelete={handleDelete}
-                    onImageClick={handleImageClick}
-                  />
-                ))
+                <>
+                  {entries.map((entry) => (
+                    <ClipboardEntry
+                      key={entry.id}
+                      entry={entry}
+                      onCopy={handleCopy}
+                      onPin={handlePin}
+                      onDelete={handleDelete}
+                      onImageClick={handleImageClick}
+                    />
+                  ))}
+                  {!searchQuery && loadingMore && (
+                    <div className="load-more-indicator">
+                      <div className="loading-dots"><span /><span /><span /></div>
+                    </div>
+                  )}
+                  {!searchQuery && !hasMore && entries.length > 0 && (
+                    <div className="end-of-list">end of history</div>
+                  )}
+                </>
               )}
             </div>
           </>
