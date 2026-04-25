@@ -21,6 +21,28 @@ function fullTimestamp(isoString) {
   });
 }
 
+function shortTimestamp(isoString) {
+  const d = new Date(isoString);
+  const now = new Date();
+  const sameYear = d.getFullYear() === now.getFullYear();
+  const sameDay = d.toDateString() === now.toDateString();
+
+  const time = d.toLocaleTimeString(undefined, {
+    hour: 'numeric',
+    minute: '2-digit',
+  });
+
+  if (sameDay) return time;
+
+  const date = d.toLocaleDateString(undefined, {
+    month: 'short',
+    day: 'numeric',
+    year: sameYear ? undefined : '2-digit',
+  });
+
+  return `${date}, ${time}`;
+}
+
 function buildTimestampTooltip(entry) {
   const parts = [`Copied: ${fullTimestamp(entry.created_at)}`];
   if (entry.first_seen_at && entry.first_seen_at !== entry.created_at) {
@@ -158,7 +180,10 @@ function ClipboardEntry({ entry, onCopy, onPin, onDelete, onImageClick }) {
         {entry.copy_count > 1 && (
           <span className="entry-count">×{entry.copy_count}</span>
         )}
-        <span className="entry-time">{relativeTime(entry.created_at)}</span>
+        <div className="entry-time-block">
+          <span className="entry-time">{relativeTime(entry.created_at)}</span>
+          <span className="entry-time-abs">{shortTimestamp(entry.created_at)}</span>
+        </div>
       </div>
 
       {hovering && (
