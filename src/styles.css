@@ -240,10 +240,26 @@ body {
 }
 
 .entry-time {
-  flex-shrink: 0;
   font-size: 11px;
   color: var(--text-muted);
   white-space: nowrap;
+}
+
+.entry-meta {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: help;
+}
+
+.entry-count {
+  font-size: 10px;
+  color: var(--text-muted);
+  background: var(--bg-hover);
+  padding: 1px 5px;
+  border-radius: 8px;
+  font-weight: 500;
 }
 
 /* Action Buttons */

@@ -9,6 +9,29 @@ function relativeTime(isoString) {
   return new Date(isoString).toLocaleDateString();
 }
 
+function fullTimestamp(isoString) {
+  const d = new Date(isoString);
+  return d.toLocaleString(undefined, {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  });
+}
+
+function buildTimestampTooltip(entry) {
+  const parts = [`Copied: ${fullTimestamp(entry.created_at)}`];
+  if (entry.first_seen_at && entry.first_seen_at !== entry.created_at) {
+    parts.push(`First seen: ${fullTimestamp(entry.first_seen_at)}`);
+  }
+  if (entry.copy_count && entry.copy_count > 1) {
+    parts.push(`Copied ${entry.copy_count} times`);
+  }
+  return parts.join('\n');
+}
+
 function SearchBar({ value, onChange, aiMode, onToggleAiMode, apiKeyAvailable }) {
   return (
     <div className={`search-bar ${aiMode ? 'ai-mode' : ''}`}>
@@ -131,7 +154,12 @@ function ClipboardEntry({ entry, onCopy, onPin, onDelete, onImageClick }) {
         <SourceBadge entry={entry} />
       </div>
 
-      <span className="entry-time">{relativeTime(entry.created_at)}</span>
+      <div className="entry-meta" title={buildTimestampTooltip(entry)}>
+        {entry.copy_count > 1 && (
+          <span className="entry-count">×{entry.copy_count}</span>
+        )}
+        <span className="entry-time">{relativeTime(entry.created_at)}</span>
+      </div>
 
       {hovering && (
         <div className="entry-actions">
