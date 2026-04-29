@@ -177,6 +177,103 @@ export function getRecentPreviews(limit = 200) {
   `).all(limit);
 }
 
+export function getStats() {
+  const summary = db.prepare(`
+    SELECT
+      COUNT(*) as total,
+      MIN(first_seen_at) as oldest,
+      MAX(created_at) as newest,
+      COUNT(DISTINCT source_app) as unique_apps,
+      SUM(copy_count) as total_copies,
+      SUM(CASE WHEN type = 'text' THEN 1 ELSE 0 END) as text_count,
+      SUM(CASE WHEN type = 'image' THEN 1 ELSE 0 END) as image_count
+    FROM entries
+  `).get();
+
+  const topApps = db.prepare(`
+    SELECT source_app as label, COUNT(*) as count
+    FROM entries
+    WHERE source_app IS NOT NULL
+    GROUP BY source_app
+    ORDER BY count DESC
+    LIMIT 15
+  `).all();
+
+  const topDomains = db.prepare(`
+    SELECT source_url, COUNT(*) as count
+    FROM entries
+    WHERE source_url IS NOT NULL
+    GROUP BY source_url
+  `).all();
+  // Group by hostname in JS since SQLite doesn't have URL parsing
+  const domainMap = new Map();
+  for (const row of topDomains) {
+    try {
+      const host = new URL(row.source_url).hostname.replace(/^www\./, '');
+      domainMap.set(host, (domainMap.get(host) || 0) + row.count);
+    } catch {}
+  }
+  const topDomainsList = [...domainMap.entries()]
+    .map(([label, count]) => ({ label, count }))
+    .sort((a, b) => b.count - a.count)
+    .slice(0, 15);
+
+  // Hour-of-day distribution (0-23)
+  const hourCounts = db.prepare(`
+    SELECT CAST(strftime('%H', created_at) AS INTEGER) as hour, COUNT(*) as count
+    FROM entries
+    GROUP BY hour
+    ORDER BY hour
+  `).all();
+
+  // Day-of-week distribution (0=Sunday)
+  const dowCounts = db.prepare(`
+    SELECT CAST(strftime('%w', created_at) AS INTEGER) as dow, COUNT(*) as count
+    FROM entries
+    GROUP BY dow
+    ORDER BY dow
+  `).all();
+
+  // Daily counts for last 30 days
+  const dailyCounts = db.prepare(`
+    SELECT date(created_at) as day, COUNT(*) as count
+    FROM entries
+    WHERE created_at >= datetime('now', '-30 days', 'localtime')
+    GROUP BY day
+    ORDER BY day
+  `).all();
+
+  // Most-copied items (by copy_count)
+  const mostCopied = db.prepare(`
+    SELECT id, type, preview, copy_count, source_app, source_url, first_seen_at, created_at
+    FROM entries
+    WHERE copy_count > 1
+    ORDER BY copy_count DESC, created_at DESC
+    LIMIT 10
+  `).all();
+
+  // Hour × day-of-week heatmap data
+  const heatmap = db.prepare(`
+    SELECT
+      CAST(strftime('%w', created_at) AS INTEGER) as dow,
+      CAST(strftime('%H', created_at) AS INTEGER) as hour,
+      COUNT(*) as count
+    FROM entries
+    GROUP BY dow, hour
+  `).all();
+
+  return {
+    summary,
+    topApps,
+    topDomains: topDomainsList,
+    hourCounts,
+    dowCounts,
+    dailyCounts,
+    mostCopied,
+    heatmap,
+  };
+}
+
 export function getEntriesByIds(ids) {
   if (!ids.length) return [];
   const placeholders = ids.map(() => '?').join(',');

@@ -12,7 +12,8 @@
     "build": "npm run build:renderer && npm run build:main && npm run build:preload",
     "start": "npm run build && electron .",
     "dev": "npm run build && electron .",
-    "package": "electron-packager . \"Clipboard Manager\" --platform=darwin --arch=arm64 --out=out --overwrite --extend-info=build/Info.plist"
+    "package": "electron-packager . \"Clipboard Manager\" --platform=darwin --arch=arm64 --out=out --overwrite --extend-info=build/Info.plist",
+    "portrait": "node scripts/generate-portrait.js"
   },
   "keywords": [
     "electron",

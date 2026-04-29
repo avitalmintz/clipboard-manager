@@ -12,6 +12,7 @@ contextBridge.exposeInMainWorld('clipboardAPI', {
   semanticSearch: (query) => ipcRenderer.invoke('entries:semantic-search', query),
   saveApiKey: (key) => ipcRenderer.invoke('settings:save-api-key', key),
   hasApiKey: () => ipcRenderer.invoke('settings:has-api-key'),
+  getStats: () => ipcRenderer.invoke('entries:stats'),
   onNewEntry: (callback) => {
     const handler = (_event, entry) => callback(entry);
     ipcRenderer.on('clipboard:new-entry', handler);

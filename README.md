@@ -6,8 +6,11 @@ A macOS clipboard manager with AI-powered semantic search. Captures everything y
 
 - **Live clipboard history** — captures text and images, deduplicates identical copies, auto-prunes entries older than 30 days
 - **Source tracking** — records the app or website each entry was copied from (e.g. "Safari", "github.com", "Slack")
+- **Timestamps** — first-seen and last-copied times for every entry, plus copy count
 - **Keyword search** — instant full-text search across your clipboard history (SQLite FTS5)
 - **AI semantic search** — natural language queries powered by Claude Haiku, with source-aware matching ("that url from Reddit", "the code I copied from VS Code")
+- **Stats dashboard** — visualize your copying habits: top apps, top websites, hour-of-day distribution, day-by-hour heatmap, daily counts, most-copied items
+- **Data portrait generator** — `npm run portrait` runs a script that uses Claude to generate a creative writeup of you based on your clipboard data (multiple styles: dossier, poem, story, haiku)
 - **Pin favorites** — keep important entries at the top, exempt from auto-pruning
 - **Global shortcut** — `Cmd+Shift+V` toggles the window from anywhere
 - **Tray app** — lives in your menu bar, runs in the background
@@ -45,6 +48,21 @@ The packaged app will be in `out/Clipboard Manager-darwin-arm64/`. Drag it to `/
 AI search is optional. To enable it, click the gear icon in the status bar and enter your [Anthropic API key](https://console.anthropic.com/). The key is encrypted at rest using macOS Keychain via Electron's `safeStorage` API.
 
 When AI mode is on (star icon in the search bar), queries are sent to Claude Haiku along with previews of your recent clipboard entries (200 chars max each, never full content). Claude returns matching entry IDs ranked by relevance.
+
+## Data Portrait
+
+A standalone script that generates a creative "data portrait" of you based on your clipboard history. Reads your local DB, sends aggregated stats and a sample of entries to Claude Sonnet, and writes a markdown file with the result.
+
+```bash
+export ANTHROPIC_API_KEY=sk-ant-...
+npm run portrait                       # default style (observational essay)
+node scripts/generate-portrait.js --style=fbi    # FBI-style dossier
+node scripts/generate-portrait.js --style=poem   # free verse poem
+node scripts/generate-portrait.js --style=story  # short fiction
+node scripts/generate-portrait.js --style=haiku  # series of haiku
+```
+
+Output goes to `portrait-<style>.md` in the current directory.
 
 ## Project Structure
 

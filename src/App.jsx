@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
+import StatsView from './StatsView.jsx';
 
 function relativeTime(isoString) {
   const seconds = Math.floor((Date.now() - new Date(isoString).getTime()) / 1000);
@@ -276,6 +277,7 @@ export default function App() {
   const [showApiKeyModal, setShowApiKeyModal] = useState(false);
   const [hasMore, setHasMore] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
+  const [view, setView] = useState('history'); // 'history' | 'stats'
   const searchTimeout = useRef(null);
   const searchIdRef = useRef(0);
   const containerRef = useRef(null);
@@ -449,6 +451,26 @@ export default function App() {
   return (
     <div className="app">
       <div className="titlebar-drag" />
+
+      <div className="view-tabs">
+        <button
+          className={`view-tab ${view === 'history' ? 'active' : ''}`}
+          onClick={() => setView('history')}
+        >
+          History
+        </button>
+        <button
+          className={`view-tab ${view === 'stats' ? 'active' : ''}`}
+          onClick={() => setView('stats')}
+        >
+          Stats
+        </button>
+      </div>
+
+      {view === 'stats' ? (
+        <StatsView />
+      ) : (
+        <>
       <SearchBar
         value={searchQuery}
         onChange={handleSearchChange}
@@ -535,6 +557,9 @@ export default function App() {
           </>
         )}
       </div>
+
+        </>
+      )}
 
       <div className="status-bar">
         <span>{totalCount} {totalCount === 1 ? 'item' : 'items'}</span>

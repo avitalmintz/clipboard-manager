@@ -1,5 +1,5 @@
 import { ipcMain, clipboard, nativeImage } from 'electron';
-import { getEntries, getPinnedEntries, searchEntries, getEntry, togglePin, deleteEntry, getEntryCount } from './db.js';
+import { getEntries, getPinnedEntries, searchEntries, getEntry, togglePin, deleteEntry, getEntryCount, getStats } from './db.js';
 import { setSkipNextChange } from './clipboard-watcher.js';
 import { saveApiKey, hasApiKey } from './settings.js';
 import { semanticSearch } from './semantic-search.js';
@@ -73,5 +73,9 @@ export function registerIpcHandlers() {
 
   ipcMain.handle('settings:has-api-key', () => {
     return hasApiKey();
+  });
+
+  ipcMain.handle('entries:stats', () => {
+    return getStats();
   });
 }
